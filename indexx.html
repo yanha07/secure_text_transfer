@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Secure File Transfer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 50px;
+    }
+    h1, h2 {
+      color: #333;
+    }
+    form {
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    input[type="file"] {
+      margin-bottom: 20px;
+    }
+    button {
+      background: #007BFF;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .message {
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    #fileList {
+      margin-top: 20px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+  <h1>Secure File Transfer</h1>
+
+  <!-- Upload Form -->
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" name="file" required>
+    <br>
+    <button type="submit">Upload Securely</button>
+  </form>
+  <div class="message" id="message"></div>
+
+  <!-- Download Section -->
+  <h2>Available Files for Download</h2>
+  <button onclick="fetchFiles()">🔄 Refresh List</button>
+  <div id="fileList"></div>
+
+  
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const msg = document.getElementById("message");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      msg.textContent = "Uploading...";
+      const response = await fetch("http://127.0.0.1:5000/upload", {
+        method: "POST",
+        body: formData
+      });
+      const result = await response.json();
+      msg.textContent = result.message;
+      fetchFiles();
+    });
+
+    async function fetchFiles() {
+      const res = await fetch("http://127.0.0.1:5000/list_files");
+      const data = await res.json();
+      console.log(data);
+      const fileListDiv = document.getElementById("fileList");
+      if (data.files && data.files.length > 0) {
+        fileListDiv.innerHTML = data.files
+          .map(f => `
+            <div class="file-item">
+              <span>${f}</span>
+              <button onclick="downloadFile('${f}')">⬇️ Download</button>
+            </div>
+          `)
+          .join("");
+      } else {
+        fileListDiv.innerHTML = "<p>No files uploaded yet.</p>";
+      }
+    }
+
+    function downloadFile(filename) {
+      window.location.href = `http://127.0.0.1:5000/download/${filename}`;
+    }
+
+    // Load list on page load
+    fetchFiles();
+  </script>
+</body>
+</html> 
+
